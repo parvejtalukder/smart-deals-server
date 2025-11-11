@@ -31,12 +31,14 @@ async function run() {
     await client.connect();
     const SmartDealsDb = client.db("smartdealsDatabase");
     const sdColl = SmartDealsDb.collection("products");
+    const bidsColl = SmartDealsDb.collection("bids");
     
     // get from db
     app.get('/products', async (req, res) => {
-        const cursor = sdColl.find();
-        const foundData = await cursor.toArray();
-        res.send(foundData);
+      const query = req.query.email;
+      const cursor = sdColl.find().sort({price_min: 1});
+      const foundData = await cursor.toArray();
+      res.send(foundData);
     })
 
     // get by id from db
@@ -74,6 +76,24 @@ async function run() {
         const ObjId = { _id: new ObjectId(id)}
         const Delete = await sdColl.deleteOne(ObjId); 
         res.send(Delete);
+    })
+    // all related to bids below:
+    app.get('/bids', async (req, res) => {
+        const email = req.query.email;
+        const query = {};
+        if (email) {
+            query.buyer_email = email;
+        }
+        const cursor = bidsColl.find(query);
+        const bidsData = await cursor.toArray();
+        res.send(bidsData);
+    })
+
+    // bid post
+    app.post('/bids', async (req, res) => {
+        const newBid = req.body;
+        const result = await bidsColl.insertOne(newBid);
+        res.send(result);
     })
 
     // Send a ping to confirm a successful connection
